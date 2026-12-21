@@ -1,0 +1,32 @@
+# Upstream and verification
+
+Reviewed 2026-12-21:
+- https://github.com/OpenCTI-Platform/opencti : CE Apache-2.0; enterprise license separate.
+- https://github.com/OpenCTI-Platform/opencti/blob/master/LICENSE : source headers identify applicable license.
+- https://github.com/OpenCTI-Platform/docker/releases : archived 2026-12-08.
+- https://github.com/OpenCTI-Platform/docker/blob/master/docker-compose.yml : retrieved reference blob 90367439bc26e251cbf80b538cb85714eb337e7e. No standalone LICENSE retrieved from Docker repository; independent configuration, no upstream file vendored.
+- https://docs.opencti.io/ : deployment docs.
+- https://docs.docker.com/subscription-billing/desktop-license/ : Docker Desktop terms.
+- https://github.com/OpenCTI-Platform/connectors : connector upstream.
+
+The observed user's OpenCTI version 7.261215.0 and upstream dependency tags are used as candidate baseline; MinIO uses an explicit historical version tag instead of the upstream floating silo image. Registry availability/compatibility and security updates not independently validated. Avoid production use.
+
+## Release gates
+1. Windows CI: PowerShell syntax parser, Rust build, NSIS unsigned test artifact; verify Rust lockfile and dependency audit.
+2. Disposable Windows 11 VM: validate fresh WSL2/Docker install, correct context endpoint, Docker memory/disk, compose image pulls and digest lock, login, health, restart, port isolation and existing installation isolation.
+3. Exercise real service accounts, API token policies and MITRE data import; confirm no admin fallback and validate GraphQL mission queries.
+4. Verify backup/restore with test data, wrong user, corrupt archive, oversized data, busy services, interrupted operations; test credential rotation and admin password behavior.
+5. Review package provenance, generate SBOM, audit Rust and images using trusted tools; sign executable and installer. Verify signature and staged upgrades with rollback procedure. No signed release or security certification at this stage.
+
+Connector specifications checked:
+- URLhaus: https://github.com/OpenCTI-Platform/connectors/blob/master/external-import/urlhaus/docker-compose.yml (blob 8e2865f4382fc2f17b4b06df169000bf7ef21b6d).
+- ThreatFox: https://github.com/OpenCTI-Platform/connectors/blob/master/external-import/threatfox/docker-compose.yml (blob 3d4fa3a4e07defcc85b63602dbc009125ab3dcf4).
+Both require user-supplied abuse.ch Auth-Key and a service account token. Optional images are pulled and locked individually at enable time; disabled optional definitions retain a candidate version tag. No feed data retrieval has been tested here.
+
+## Local test report (2026-12-21)
+- Build: TypeScript + Vite production assets: passed.
+- Static invariants: seven Node test cases passed (loopback only, unique port, no floating latest/socket mounts, explicit connector profiles and separate tokens, DPAPI/no plaintext config, protected destructive operations, no XTM, feed key isolation).
+- Browser smoke: Chromium + Playwright, passed desktop-width navigation, setup confirmation/cancel, English/Italian switch, security, integration and academy views. No Docker or IPC simulated.
+- npm audit: initial Vite 6.3.6 had known issues; updated to 8.4.5, final audit 0 reported vulnerabilities across npm tree at time of test. Not a complete security audit.
+- Native Tauri environment check: blocked by absent Rust/Cargo and Linux WebKit dependencies. Windows PowerShell, Docker and actual image registries cannot be tested locally. Windows CI workflow included but not executed; no installer binary or signed release.
+- GitHub integration can read upstream but exposes no repository creation operation; CLI unauthenticated. Local Git repository created. Public publication not performed.

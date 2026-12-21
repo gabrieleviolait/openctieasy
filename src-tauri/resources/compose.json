@@ -1,0 +1,356 @@
+{
+  "services": {
+    "redis": {
+      "image": "redis:8.10.1",
+      "restart": "unless-stopped",
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "volumes": [
+        "redisdata:/data"
+      ],
+      "healthcheck": {
+        "test": [
+          "CMD",
+          "redis-cli",
+          "ping"
+        ],
+        "interval": "10s",
+        "timeout": "5s",
+        "retries": 30,
+        "start_period": "30s"
+      }
+    },
+    "elasticsearch": {
+      "image": "docker.elastic.co/elasticsearch/elasticsearch:8.19.21",
+      "restart": "unless-stopped",
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "volumes": [
+        "esdata:/usr/share/elasticsearch/data"
+      ],
+      "environment": {
+        "discovery.type": "single-node",
+        "xpack.security.enabled": "false",
+        "xpack.ml.enabled": "false",
+        "ES_JAVA_OPTS": "-Xms${FORGE_HEAP} -Xmx${FORGE_HEAP}"
+      },
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "curl -fsS http://localhost:9200/_cluster/health?wait_for_status=yellow >/dev/null"
+        ],
+        "interval": "10s",
+        "timeout": "5s",
+        "retries": 30,
+        "start_period": "30s"
+      },
+      "ulimits": {
+        "nofile": {
+          "soft": 65536,
+          "hard": 65536
+        }
+      }
+    },
+    "minio": {
+      "image": "minio/minio:RELEASE.2025-04-22T22-12-26Z",
+      "restart": "unless-stopped",
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "volumes": [
+        "s3data:/data"
+      ],
+      "command": [
+        "server",
+        "/data"
+      ],
+      "environment": {
+        "MINIO_ROOT_USER": "forge-storage",
+        "MINIO_ROOT_PASSWORD": "${FORGE_STORAGE}"
+      },
+      "healthcheck": {
+        "test": [
+          "CMD",
+          "mc",
+          "ready",
+          "local"
+        ],
+        "interval": "10s",
+        "timeout": "5s",
+        "retries": 30,
+        "start_period": "30s"
+      }
+    },
+    "rabbitmq": {
+      "image": "rabbitmq:4.3-management",
+      "restart": "unless-stopped",
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "volumes": [
+        "amqpdata:/var/lib/rabbitmq"
+      ],
+      "environment": {
+        "RABBITMQ_DEFAULT_USER": "forge",
+        "RABBITMQ_DEFAULT_PASS": "${FORGE_AMQP}",
+        "RABBITMQ_NODENAME": "rabbit01@localhost"
+      },
+      "healthcheck": {
+        "test": [
+          "CMD",
+          "rabbitmq-diagnostics",
+          "-q",
+          "ping"
+        ],
+        "interval": "20s",
+        "timeout": "5s",
+        "retries": 30,
+        "start_period": "30s"
+      }
+    },
+    "opencti": {
+      "image": "opencti/platform:7.261215.0",
+      "restart": "unless-stopped",
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "ports": [
+        "127.0.0.1:18080:8080"
+      ],
+      "depends_on": {
+        "redis": {
+          "condition": "service_healthy"
+        },
+        "elasticsearch": {
+          "condition": "service_healthy"
+        },
+        "minio": {
+          "condition": "service_healthy"
+        },
+        "rabbitmq": {
+          "condition": "service_healthy"
+        }
+      },
+      "environment": {
+        "NODE_OPTIONS": "--max-old-space-size=${FORGE_NODE}",
+        "APP__PORT": "8080",
+        "APP__BASE_URL": "http://127.0.0.1:18080",
+        "APP__ADMIN__EMAIL": "${FORGE_EMAIL}",
+        "APP__ADMIN__PASSWORD": "${FORGE_PASSWORD}",
+        "APP__ADMIN__TOKEN": "${FORGE_ADMIN_TOKEN}",
+        "APP__ENCRYPTION_KEY": "${FORGE_ENCRYPTION}",
+        "APP__HEALTH_ACCESS_KEY": "${FORGE_HEALTH}",
+        "REDIS__HOSTNAME": "redis",
+        "REDIS__PORT": "6379",
+        "ELASTICSEARCH__URL": "http://elasticsearch:9200",
+        "ELASTICSEARCH__NUMBER_OF_REPLICAS": "0",
+        "MINIO__ENDPOINT": "minio",
+        "MINIO__PORT": "9000",
+        "MINIO__USE_SSL": "false",
+        "MINIO__ACCESS_KEY": "forge-storage",
+        "MINIO__SECRET_KEY": "${FORGE_STORAGE}",
+        "RABBITMQ__HOSTNAME": "rabbitmq",
+        "RABBITMQ__PORT": "5672",
+        "RABBITMQ__PORT_MANAGEMENT": "15672",
+        "RABBITMQ__MANAGEMENT_SSL": "false",
+        "RABBITMQ__USERNAME": "forge",
+        "RABBITMQ__PASSWORD": "${FORGE_AMQP}",
+        "SMTP__HOSTNAME": "localhost",
+        "PROVIDERS__LOCAL__STRATEGY": "LocalStrategy"
+      },
+      "healthcheck": {
+        "test": [
+          "CMD",
+          "wget",
+          "-qO-",
+          "http://localhost:8080/health?health_access_key=${FORGE_HEALTH}"
+        ],
+        "interval": "10s",
+        "timeout": "5s",
+        "retries": 30,
+        "start_period": "30s"
+      }
+    },
+    "worker": {
+      "image": "opencti/worker:7.261215.0",
+      "restart": "unless-stopped",
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "depends_on": {
+        "opencti": {
+          "condition": "service_healthy"
+        }
+      },
+      "environment": {
+        "OPENCTI_URL": "http://opencti:8080",
+        "OPENCTI_TOKEN": "${FORGE_ADMIN_TOKEN}"
+      },
+      "deploy": {
+        "replicas": "${FORGE_WORKERS}"
+      }
+    },
+    "connector-mitre": {
+      "image": "opencti/connector-mitre:7.261215.0",
+      "restart": "unless-stopped",
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "profiles": [
+        "mitre"
+      ],
+      "depends_on": {
+        "opencti": {
+          "condition": "service_healthy"
+        }
+      },
+      "environment": {
+        "OPENCTI_URL": "http://opencti:8080",
+        "OPENCTI_TOKEN": "${FORGE_MITRE_TOKEN:-disabled}",
+        "CONNECTOR_ID": "${FORGE_MITRE_ID}",
+        "CONNECTOR_AUTO_CREATE_SERVICE_ACCOUNT": "false",
+        "CONNECTOR_LOG_LEVEL": "info",
+        "CONNECTOR_NAME": "MITRE ATT&CK"
+      }
+    },
+    "connector-datasets": {
+      "image": "opencti/connector-opencti:7.261215.0",
+      "restart": "unless-stopped",
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "profiles": [
+        "datasets"
+      ],
+      "depends_on": {
+        "opencti": {
+          "condition": "service_healthy"
+        }
+      },
+      "environment": {
+        "OPENCTI_URL": "http://opencti:8080",
+        "OPENCTI_TOKEN": "${FORGE_DATASETS_TOKEN:-disabled}",
+        "CONNECTOR_ID": "${FORGE_DATASETS_ID}",
+        "CONNECTOR_AUTO_CREATE_SERVICE_ACCOUNT": "false",
+        "CONNECTOR_LOG_LEVEL": "info",
+        "CONNECTOR_NAME": "OpenCTI Datasets",
+        "CONNECTOR_SCOPE": "marking-definition,identity,location"
+      }
+    },
+    "connector-stix": {
+      "image": "opencti/connector-import-file-stix:7.261215.0",
+      "restart": "unless-stopped",
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "profiles": [
+        "stix"
+      ],
+      "depends_on": {
+        "opencti": {
+          "condition": "service_healthy"
+        }
+      },
+      "environment": {
+        "OPENCTI_URL": "http://opencti:8080",
+        "OPENCTI_TOKEN": "${FORGE_STIX_TOKEN:-disabled}",
+        "CONNECTOR_ID": "${FORGE_STIX_ID}",
+        "CONNECTOR_AUTO_CREATE_SERVICE_ACCOUNT": "false",
+        "CONNECTOR_LOG_LEVEL": "info",
+        "CONNECTOR_NAME": "ImportFileStix",
+        "CONNECTOR_TYPE": "INTERNAL_IMPORT_FILE",
+        "CONNECTOR_SCOPE": "application/json,text/xml",
+        "CONNECTOR_VALIDATE_BEFORE_IMPORT": "true",
+        "CONNECTOR_AUTO": "false"
+      }
+    },
+    "connector-export": {
+      "image": "opencti/connector-export-file-stix:7.261215.0",
+      "restart": "unless-stopped",
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "profiles": [
+        "export"
+      ],
+      "depends_on": {
+        "opencti": {
+          "condition": "service_healthy"
+        }
+      },
+      "environment": {
+        "OPENCTI_URL": "http://opencti:8080",
+        "OPENCTI_TOKEN": "${FORGE_EXPORT_TOKEN:-disabled}",
+        "CONNECTOR_ID": "${FORGE_EXPORT_ID}",
+        "CONNECTOR_AUTO_CREATE_SERVICE_ACCOUNT": "false",
+        "CONNECTOR_LOG_LEVEL": "info",
+        "CONNECTOR_NAME": "ExportFileStix2",
+        "CONNECTOR_TYPE": "INTERNAL_EXPORT_FILE",
+        "CONNECTOR_SCOPE": "application/json"
+      }
+    },
+    "connector-urlhaus": {
+      "image": "opencti/connector-urlhaus:7.261215.0",
+      "restart": "unless-stopped",
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "profiles": [
+        "urlhaus"
+      ],
+      "depends_on": {
+        "opencti": {
+          "condition": "service_healthy"
+        }
+      },
+      "environment": {
+        "OPENCTI_URL": "http://opencti:8080",
+        "OPENCTI_TOKEN": "${FORGE_URLHAUS_TOKEN:-disabled}",
+        "CONNECTOR_ID": "${FORGE_URLHAUS_ID}",
+        "CONNECTOR_AUTO_CREATE_SERVICE_ACCOUNT": "false",
+        "CONNECTOR_LOG_LEVEL": "info",
+        "CONNECTOR_NAME": "Abuse.ch URLhaus",
+        "CONNECTOR_SCOPE": "urlhaus",
+        "URLHAUS_INTERVAL": "3",
+        "URLHAUS_AUTH_KEY": "${FORGE_URLHAUS_AUTH:-disabled}",
+        "URLHAUS_IMPORT_OFFLINE": "false",
+        "URLHAUS_THREATS_FROM_LABELS": "false",
+        "URLHAUS_DEFAULT_X_OPENCTI_SCORE": "80"
+      }
+    },
+    "connector-threatfox": {
+      "image": "opencti/connector-threatfox:7.261215.0",
+      "restart": "unless-stopped",
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "profiles": [
+        "threatfox"
+      ],
+      "depends_on": {
+        "opencti": {
+          "condition": "service_healthy"
+        }
+      },
+      "environment": {
+        "OPENCTI_URL": "http://opencti:8080",
+        "OPENCTI_TOKEN": "${FORGE_THREATFOX_TOKEN:-disabled}",
+        "CONNECTOR_ID": "${FORGE_THREATFOX_ID}",
+        "CONNECTOR_AUTO_CREATE_SERVICE_ACCOUNT": "false",
+        "CONNECTOR_LOG_LEVEL": "info",
+        "CONNECTOR_NAME": "ThreatFox",
+        "CONNECTOR_SCOPE": "threatfox",
+        "THREATFOX_INTERVAL": "3",
+        "THREATFOX_AUTH_KEY": "${FORGE_THREATFOX_AUTH:-disabled}"
+      }
+    }
+  },
+  "volumes": {
+    "esdata": {},
+    "redisdata": {},
+    "s3data": {},
+    "amqpdata": {}
+  }
+}

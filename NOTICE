@@ -1,0 +1,7 @@
+CTI Forge independent project, 2026.
+OpenCTI and its marks belong to their respective owners; this is not endorsed by Filigran.
+OpenCTI Community Edition is Apache-2.0; Enterprise Edition uses a separate license.
+This project independently implements deployment configuration from the publicly documented
+OpenCTI Docker service architecture. The archived upstream Compose is not redistributed.
+Third-party software is downloaded separately from vendor registries, under its own licenses.
+Docker Desktop is installed separately and subject to its own terms.

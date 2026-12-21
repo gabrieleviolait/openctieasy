@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const compose=JSON.parse(fs.readFileSync('src-tauri/resources/compose.json','utf8'));
+const ps=fs.readFileSync('src-tauri/resources/forge.ps1','utf8');
+test('only OpenCTI publishes a loopback port distinct from 8080',()=>{assert.deepEqual(Object.entries(compose.services).filter(([,v])=>v.ports).map(([k,v])=>[k,v.ports]),[['opencti',['127.0.0.1:18080:8080']]])});
+test('no floating latest tags, socket mounts or privileged services',()=>{for(const s of Object.values(compose.services)){assert.ok(s.image.includes(':'));assert.ok(!s.image.endsWith(':latest'));assert.ok(!s.privileged);assert.ok(!JSON.stringify(s).includes('docker.sock'));assert.notEqual(s.network_mode,'host')}});
+test('connectors opt in with distinct token and no auto admin creation',()=>{for(const [n,s] of Object.entries(compose.services).filter(([n])=>n.startsWith('connector-'))){assert.equal(s.profiles.length,1);assert.match(s.environment.OPENCTI_TOKEN,/^\$\{FORGE_[A-Z]+_TOKEN:-disabled\}$/);assert.equal(s.environment.CONNECTOR_AUTO_CREATE_SERVICE_ACCOUNT,'false');assert.ok(s.depends_on.opencti)}});
+test('vault stores no cleartext env file and healthcheck is URL safe',()=>{assert.match(ps,/ProtectedData\]::Protect/);assert.match(ps,/DataProtectionScope\]::CurrentUser/);assert.match(ps,/FORGE_HEALTH=\(Secret\)/);assert.match(ps,/Write-Utf8 \$empty ''/);assert.match(ps,/@sha256:/)});
+test('destructive remove-volumes command forbidden, context and project explicit',()=>{assert.ok(!ps.includes("'down','-v'"));assert.match(ps,/--project-name/);assert.match(ps,/--context desktop-linux/);assert.match(ps,/REMOVE CONTAINERS/);assert.match(ps,/Restore requires a fresh Forge profile/)});
+test('no XTM One nor composer privileged socket',()=>{assert.ok(!Object.keys(compose.services).some(k=>k.includes('xtm')));assert.equal(Object.keys(compose.volumes).length,4)});
+test('feed keys are separate from connector tokens and resolved only on activation',()=>{for(const key of ['urlhaus','threatfox']){const c=compose.services['connector-'+key];assert.equal(c.environment[key.toUpperCase()+'_AUTH_KEY'],'${FORGE_'+key.toUpperCase()+'_AUTH:-disabled}')};assert.match(ps,/Lock-Connector \$k/);assert.match(ps,/Provide a separate feed Auth-Key/)});
