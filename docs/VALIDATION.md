@@ -9,7 +9,7 @@ Reviewed 2026-12-21:
 - https://docs.docker.com/subscription-billing/desktop-license/ : Docker Desktop terms.
 - https://github.com/OpenCTI-Platform/connectors : connector upstream.
 
-The observed user's OpenCTI version 7.261215.0 and upstream dependency tags are used as candidate baseline; MinIO uses an explicit historical version tag instead of the upstream floating silo image. Registry availability/compatibility and security updates not independently validated. Avoid production use.
+The observed user's OpenCTI version 7.261215.0 and upstream dependency tags are used as candidate baseline; S3 storage uses the upstream-selected Silo image, pinned to its documented standard release `pgsty/silo:RELEASE.2026-12-16T00-00-00Z` instead of latest. The original minio/minio image failed to pull in the Windows deployment; upstream documents its registry removal: https://github.com/OpenCTI-Platform/docker/issues/606. The release tag and compatibility client are documented at https://silo.pgsty.com/download/ and https://silo.pgsty.com/operations/deployments/baremetal-deploy-minio-as-a-container/. Service name, S3 environment and healthcheck remain unchanged. Actual registry pull, image provenance and container health still require validation. Avoid production use.
 
 ## Release gates
 1. Windows CI: PowerShell syntax parser, Rust build, NSIS unsigned test artifact; verify Rust lockfile and dependency audit.
@@ -33,3 +33,6 @@ Both require user-supplied abuse.ch Auth-Key and a service account token. Option
 
 ## First hosted Windows CI and local-build follow-up
 GitHub Actions run 50792302486 passed npm installation, all seven tests, frontend build, npm audit, PowerShell syntax parsing and browser smoke. Native build failed compiling tauri-runtime-wry 2.9.3 with tauri-runtime 2.11.3 (E0046/E0277). Updated Tauri Rust dependency to 2.13.1 minimum, tauri-build to 2.8.1 minimum, CLI to 2.13.1 and JS API to 2.13.0; refreshed npm lock and SBOM. Seven tests, frontend build and npm audit passed again. Native Windows compilation remains unverified. Generate and retain Cargo.lock in the first successful local build. CI is manual-only to avoid consuming hosted minutes.
+
+## Windows deployment follow-up
+- Local Windows user verified successful NSIS build and native WSL/Docker detection. The first setup created the DPAPI vault but failed to pull the obsolete MinIO image before creating the Compose lock. The storage reference was corrected; repair can resume with the original vault. Full deployment and image health are not yet verified.
