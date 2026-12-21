@@ -2,10 +2,10 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.5.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:a8aa8698-1ba4-4f9a-8c82-c0ff5709d379",
+  "serialNumber": "urn:uuid:7ee0fc13-e6af-4917-9a87-a0b145dfba3f",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-21T11:18:53.187Z",
+    "timestamp": "2026-12-21T11:59:48.862Z",
     "lifecycles": [
       {
         "phase": "build"
@@ -171,18 +171,18 @@
       ]
     },
     {
-      "bom-ref": "@tauri-apps/api@2.8.0",
+      "bom-ref": "@tauri-apps/api@2.13.0",
       "type": "library",
       "name": "@tauri-apps/api",
-      "version": "2.8.0",
+      "version": "2.13.0",
       "scope": "required",
       "description": "Tauri API definitions",
-      "purl": "pkg:npm/%40tauri-apps/api@2.8.0",
+      "purl": "pkg:npm/%40tauri-apps/api@2.13.0",
       "properties": [],
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@tauri-apps/api/-/api-2.8.0.tgz"
+          "url": "https://registry.npmjs.org/@tauri-apps/api/-/api-2.13.0.tgz"
         },
         {
           "type": "vcs",
@@ -200,7 +200,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "81aef37616d2d865ce313219453d26623289b51f5f8afb17ceccaae54def8c32f4b3a0d33306119b4507363cd3639761e3e2d20baf129bfed61228a66d035897"
+          "content": "3b4b8ba4e65c1716c732d912bfcb04e96353ba852ee29387b4a427d11e863c014d25a3a06856be2eb4777a6c358d1580f5e6d50bc3d9512dd0da9f3cd7214dac"
         }
       ],
       "licenses": [
@@ -210,13 +210,13 @@
       ]
     },
     {
-      "bom-ref": "@tauri-apps/cli@2.8.4",
+      "bom-ref": "@tauri-apps/cli@2.13.1",
       "type": "library",
       "name": "@tauri-apps/cli",
-      "version": "2.8.4",
+      "version": "2.13.1",
       "scope": "required",
       "description": "Command line interface for building Tauri apps",
-      "purl": "pkg:npm/%40tauri-apps/cli@2.8.4",
+      "purl": "pkg:npm/%40tauri-apps/cli@2.13.1",
       "properties": [
         {
           "name": "cdx:npm:package:development",
@@ -226,7 +226,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@tauri-apps/cli/-/cli-2.8.4.tgz"
+          "url": "https://registry.npmjs.org/@tauri-apps/cli/-/cli-2.13.1.tgz"
         },
         {
           "type": "vcs",
@@ -244,7 +244,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "7a3519073b9045c8c557ebff81d8ff0dc6f25ffe93e2e9d9423312059c0bccffc2ca612329c736f8573cc533914e179b1c352faa85cc76c099b7cafe872375e6"
+          "content": "bd667058a4289d8563f36296c4b5d77d8e2feb06a8e77b7ec85683bf07bec2276ca31ed4276c8997333f44a3c54728cd001920f514c6ea6ed0a6b999bb21e4ee"
         }
       ],
       "licenses": [
@@ -254,13 +254,13 @@
       ]
     },
     {
-      "bom-ref": "@tauri-apps/cli-linux-x64-gnu@2.8.4",
+      "bom-ref": "@tauri-apps/cli-linux-x64-gnu@2.13.1",
       "type": "library",
       "name": "@tauri-apps/cli-linux-x64-gnu",
-      "version": "2.8.4",
+      "version": "2.13.1",
       "scope": "optional",
       "description": "Command line interface for building Tauri apps",
-      "purl": "pkg:npm/%40tauri-apps/cli-linux-x64-gnu@2.8.4",
+      "purl": "pkg:npm/%40tauri-apps/cli-linux-x64-gnu@2.13.1",
       "properties": [
         {
           "name": "cdx:npm:package:development",
@@ -270,7 +270,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@tauri-apps/cli-linux-x64-gnu/-/cli-linux-x64-gnu-2.8.4.tgz"
+          "url": "https://registry.npmjs.org/@tauri-apps/cli-linux-x64-gnu/-/cli-linux-x64-gnu-2.13.1.tgz"
         },
         {
           "type": "vcs",
@@ -288,7 +288,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "4daa9a0ddf4ecba938e47a2dc77a4e7fea646ecc4b680a6fe2b19df662ee44cd64e984bf6b0f3562bb0caf260f4e1af1ad27042147263481da1ec2e253818c93"
+          "content": "cf08c58ce8a9773d97e96f47efbc824063d53eb1f2eea4217982b35575d7a10477f485ac4aaca582380867e6adabf1cea1a10cca7e4ec6786080782307b36052"
         }
       ],
       "licenses": [
@@ -1122,11 +1122,11 @@
     {
       "ref": "cti-forge@0.1.0",
       "dependsOn": [
-        "@tauri-apps/api@2.8.0",
+        "@tauri-apps/api@2.13.0",
         "lucide-react@0.468.0",
         "react@19.1.1",
         "react-dom@19.1.1",
-        "@tauri-apps/cli@2.8.4",
+        "@tauri-apps/cli@2.13.1",
         "@types/react@19.1.10",
         "@types/react-dom@19.1.7",
         "typescript@5.8.3",
@@ -1146,17 +1146,17 @@
       "dependsOn": []
     },
     {
-      "ref": "@tauri-apps/api@2.8.0",
+      "ref": "@tauri-apps/api@2.13.0",
       "dependsOn": []
     },
     {
-      "ref": "@tauri-apps/cli@2.8.4",
+      "ref": "@tauri-apps/cli@2.13.1",
       "dependsOn": [
-        "@tauri-apps/cli-linux-x64-gnu@2.8.4"
+        "@tauri-apps/cli-linux-x64-gnu@2.13.1"
       ]
     },
     {
-      "ref": "@tauri-apps/cli-linux-x64-gnu@2.8.4",
+      "ref": "@tauri-apps/cli-linux-x64-gnu@2.13.1",
       "dependsOn": []
     },
     {

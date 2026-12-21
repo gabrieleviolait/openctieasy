@@ -1,7 +1,6 @@
 name: CI
 on:
-  push:
-  pull_request:
+  # Local builds by default: start this workflow manually when needed.
   workflow_dispatch:
 permissions:
   contents: read

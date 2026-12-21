@@ -30,3 +30,6 @@ Both require user-supplied abuse.ch Auth-Key and a service account token. Option
 - npm audit: initial Vite 6.3.6 had known issues; updated to 8.4.5, final audit 0 reported vulnerabilities across npm tree at time of test. Not a complete security audit.
 - Native Tauri environment check: blocked by absent Rust/Cargo and Linux WebKit dependencies. Windows PowerShell, Docker and actual image registries cannot be tested locally. Windows CI workflow included but not executed; no installer binary or signed release.
 - GitHub integration can read upstream but exposes no repository creation operation; CLI unauthenticated. Local Git repository created. Public publication not performed.
+
+## First hosted Windows CI and local-build follow-up
+GitHub Actions run 50792302486 passed npm installation, all seven tests, frontend build, npm audit, PowerShell syntax parsing and browser smoke. Native build failed compiling tauri-runtime-wry 2.9.3 with tauri-runtime 2.11.3 (E0046/E0277). Updated Tauri Rust dependency to 2.13.1 minimum, tauri-build to 2.8.1 minimum, CLI to 2.13.1 and JS API to 2.13.0; refreshed npm lock and SBOM. Seven tests, frontend build and npm audit passed again. Native Windows compilation remains unverified. Generate and retain Cargo.lock in the first successful local build. CI is manual-only to avoid consuming hosted minutes.

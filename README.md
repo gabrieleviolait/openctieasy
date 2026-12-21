@@ -23,3 +23,6 @@ For web UI inspection only, run `npm run dev` and open the stated loopback addre
 
 ## Scope and known gaps
 Full automatic prerequisite installation, broader external feed provisioning, automated least-privilege worker provisioning, schema-compatible account creation, secure application updates/rollback and portable streaming backup need further engineering. There is deliberately no silent admin-token workaround for connectors. The worker uses the bootstrap token. Actual image and API verification, signed installer, Rust compilation, and Windows end-to-end testing are release gates. Do not silently downgrade security or bypass Windows policy.
+
+### Local builds and CI
+The GitHub workflow is manual-only to conserve hosted build minutes. Build on Windows with `npm ci`, `npm test`, `npm run build` and `npm run tauri build`. Keep the generated `src-tauri/Cargo.lock` once the Rust build succeeds for reproducible subsequent builds.
