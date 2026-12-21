@@ -1,7 +1,13 @@
 param([Parameter(Mandatory=$true)][ValidateSet('status','setup','start','stop','repair','reveal','connector','verify','backup','restore','open','runtime','stats','checkUpdate','uninstall','logs')][string]$Action)
 $ErrorActionPreference='Stop'
 $ProgressPreference='SilentlyContinue'
-[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false)
+# Use redirected streams, not console code-page APIs: the desktop child has no console.
+function Write-Response($value) {
+ $bytes=[Text.Encoding]::UTF8.GetBytes(($value | ConvertTo-Json -Depth 30 -Compress))
+ $stream=[Console]::OpenStandardOutput()
+ try { $stream.Write($bytes,0,$bytes.Length); $stream.Flush() } finally { $stream.Dispose() }
+}
+try {
 Add-Type -AssemblyName System.Security
 $root=Join-Path $env:LOCALAPPDATA 'CTIForge'
 $vault=Join-Path $root 'vault.dpapi'
@@ -9,7 +15,8 @@ $manifest=Join-Path $root 'compose.lock.json'
 $empty=Join-Path $root 'empty.env'
 foreach($name in @('COMPOSE_PROFILES','COMPOSE_FILE','COMPOSE_ENV_FILES','COMPOSE_PROJECT_NAME','COMPOSE_DISABLE_ENV_FILE','COMPOSE_REMOVE_ORPHANS','COMPOSE_IGNORE_ORPHANS','DOCKER_HOST','DOCKER_CONTEXT')){[Environment]::SetEnvironmentVariable($name,$null,'Process')}
 $docker=Join-Path $env:ProgramFiles 'Docker\Docker\resources\bin\docker.exe'
-$inputJson=[Console]::In.ReadToEnd()
+$reader=[IO.StreamReader]::new([Console]::OpenStandardInput(),[Text.Encoding]::UTF8)
+try { $inputJson=$reader.ReadToEnd() } finally { $reader.Dispose() }
 $p=if($inputJson){ConvertFrom-Json $inputJson}else{[pscustomobject]@{}}
 $keys=@('mitre','datasets','stix','export','urlhaus','threatfox')
 $volumes=@('esdata','redisdata','s3data','amqpdata')
@@ -33,7 +40,6 @@ function Lock-Connector($key){$template=Get-Content $manifest -Raw|ConvertFrom-J
 function Lock-Images { $template=Get-Content (Join-Path $PSScriptRoot 'compose.json') -Raw|ConvertFrom-Json; foreach($service in $template.services.PSObject.Properties){if(!$service.Value.profiles){$service.Value.image=Resolve-Image $service.Value.image} }; Write-Utf8 $manifest ($template|ConvertTo-Json -Depth 30)}
 function Status { $ready=$false; $memory=0; try{$memory=[long](D @('info','--format','{{.MemTotal}}')); $ready=$true}catch{}; $rows=@(); if($ready -and (Test-Path $manifest) -and (Test-Path $vault)){try{$script:v=Read-Vault; Environment-For $v; $rows=@(C ((All-Profiles)+@('ps','-a','--format','json'))|ForEach-Object {ConvertFrom-Json $_}|ForEach-Object {$_}|Select-Object Service,State,Health,Status)}catch{}}; return @{configured=(Test-Path $vault); locked=(Test-Path $manifest); docker=$ready; wsl= (Test-Path (Join-Path $env:SystemRoot 'System32\wsl.exe')); memory=$memory; rows=$rows; enabled=@($v.enabled|Where-Object {$_}); url='http://127.0.0.1:18080'; path=$root}}
 function Binary-Docker([string[]]$arguments,[byte[]]$data=$null){$psi=New-Object Diagnostics.ProcessStartInfo; $psi.FileName=$docker; $psi.Arguments='--context desktop-linux '+($arguments -join ' '); $psi.UseShellExecute=$false; $psi.CreateNoWindow=$true; $psi.RedirectStandardOutput=$true; $psi.RedirectStandardError=$true; $psi.RedirectStandardInput=$true; $proc=[Diagnostics.Process]::Start($psi); $err=$proc.StandardError.ReadToEndAsync(); if($data){$proc.StandardInput.BaseStream.Write($data,0,$data.Length)}; $proc.StandardInput.Close(); $stream=New-Object IO.MemoryStream; $buf=New-Object byte[] 65536; try{while(($n=$proc.StandardOutput.BaseStream.Read($buf,0,$buf.Length)) -gt 0){if($stream.Length+$n -gt 134217728){$proc.Kill(); throw 'Volume exceeds 128 MiB backup limit.'}; $stream.Write($buf,0,$n)}; $proc.WaitForExit(); if($proc.ExitCode -ne 0){throw 'Volume transfer failed.'}; return ,$stream.ToArray()}finally{$stream.Dispose();$proc.Dispose()}}
-try{
  $v=$null
  if($Action -eq 'status'){ $result=Status }
  elseif($Action -eq 'runtime'){Start-Process 'https://docs.docker.com/desktop/setup/install/windows-install/'; $result=@{message='Official runtime installation guide opened.'}}
@@ -80,5 +86,5 @@ try{
    'uninstall' {Require-Confirm 'REMOVE CONTAINERS';C ((All-Profiles)+@('down'))|Out-Null;$result=@{message='Forge containers removed; volumes and vault preserved.'}}
   }
  }
- [Console]::WriteLine(($result|ConvertTo-Json -Depth 30 -Compress));exit 0
-}catch{ $msg=$_.Exception.Message; if($msg -notmatch '^(Setup required|Docker Desktop|Docker operation|Existing Forge|Linux Docker|Docker needs|Port 18080|Valid email|Image digest|Unsafe data|Explicit confirmation|Restore requires|Place backup|Unsupported backup|Invalid backup|Volume transfer|Volume exceeds|Unknown connector|Provide a separate|GraphQL query|Unknown mission|Backup already|Backup requires|Backup validation)'){ $msg='Operation failed. Check local Windows/Docker prerequisites; sensitive details suppressed.' };[Console]::WriteLine((@{error=$msg}|ConvertTo-Json -Compress));exit 1 }
+ Write-Response $result;exit 0
+}catch{ $msg=$_.Exception.Message; if($msg -notmatch '^(Setup required|Docker Desktop|Docker operation|Existing Forge|Linux Docker|Docker needs|Port 18080|Valid email|Image digest|Unsafe data|Explicit confirmation|Restore requires|Place backup|Unsupported backup|Invalid backup|Volume transfer|Volume exceeds|Unknown connector|Provide a separate|GraphQL query|Unknown mission|Backup already|Backup requires|Backup validation)'){ $msg='Operation failed. Check local Windows/Docker prerequisites; sensitive details suppressed.' };Write-Response @{error=$msg};exit 1 }

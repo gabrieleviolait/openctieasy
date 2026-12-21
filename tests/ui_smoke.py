@@ -8,7 +8,7 @@ with sync_playwright() as p:
     errors=[]
     page.on("pageerror",lambda e: errors.append(str(e)))
     page.goto("http://127.0.0.1:4173")
-    page.get_by_role("heading",name="Il tuo centro di intelligence").wait_for()
+    page.get_by_role("heading",name="Panoramica").wait_for()
     page.get_by_text("Anteprima browser:",exact=False).wait_for()
     page.get_by_role("button",name="Configura laboratorio").click()
     page.get_by_role("heading",name="Configura il laboratorio").wait_for()
@@ -25,7 +25,7 @@ with sync_playwright() as p:
     page.get_by_role("button",name="Italiano").click()
     page.get_by_role("heading",name="CTI Academy").wait_for()
     page.get_by_role("button",name="Overview").click()
-    page.get_by_role("heading",name="Your intelligence workspace").wait_for()
+    page.get_by_role("heading",name="Overview").wait_for()
     page.screenshot(path=os.path.join(tempfile.gettempdir(),"cti-forge-preview.png"))
     assert not errors,errors
     browser.close()
